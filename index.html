@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HandyCards</title>
+<meta name="author" content="JoséWhite's PanaMentorLabs">
+<meta name="description" content="Visor personal de tarjetas por categorías, sin conexión.">
+<meta name="theme-color" content="#12343b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+
+:root{color-scheme:light dark;--ink:#142a2f;--soft:#50666a;--bg:#dfe7e5;--card:#fff;--line:#b9c8c5;--head:#12343b;--accent:#ffb938;--danger:#b3341f;--tab:#5b7f86}
+@media(prefers-color-scheme:dark){:root{--ink:#e8f0ee;--soft:#a5b8b8;--bg:#0f1d20;--card:#1b2e32;--line:#36494d;--head:#0a1719;--danger:#ff9a85}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font:16px/1.4 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 0;position:sticky;top:0;z-index:5}
+.in{max-width:1040px;margin:auto}
+.bar{display:flex;align-items:center;justify-content:space-between}
+h1{font:800 27px/1 system-ui;letter-spacing:-.6px}h1 i{font-style:normal;color:var(--accent)}
+.ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none}.ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.search{position:relative;margin:8px 0 14px}.search input{width:100%;height:46px;border-radius:12px;border:0;padding:0 14px 0 44px;background:#ffffff1f;color:#fff}.search input::placeholder{color:#c3d3d3}
+.search svg{position:absolute;left:13px;top:12px;width:22px;height:22px;stroke:#c3d3d3;fill:none;stroke-width:2;stroke-linecap:round}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 0;align-items:flex-end}.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;min-height:44px;padding:0 15px;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--c) 38%,#12343b);color:#fff;font-weight:600;flex:none}
+.tab small{opacity:.8;font-weight:500;margin-left:5px;font-size:14px}
+.tab[aria-pressed=true]{background:var(--c);color:var(--ct);min-height:49px}
+.tab:focus-visible{outline-offset:-4px}
+.edge{height:7px;background:var(--c,var(--tab))}
+main{padding:16px 16px 120px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:14px}
+.c{position:relative;text-align:left;background:var(--card);border-radius:10px;border:1px solid var(--line);border-top:7px solid var(--c);overflow:hidden;padding:0;display:flex;flex-direction:column;width:100%}
+.c img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;display:block;background:#fff}
+.c b{padding:9px 11px 11px;font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.c .st{position:absolute;top:7px;right:7px;width:28px;height:28px;background:var(--head);color:var(--accent);border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1}
+.empty{max-width:380px;margin:9vh auto 0;text-align:center}.empty h2{font:800 25px/1.15 system-ui;margin-bottom:8px}.empty p{color:var(--soft);margin-bottom:18px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--card);border:1.5px solid var(--line)}.pri{background:var(--accent);border-color:var(--accent);color:#142a2f}.dan{color:var(--danger)}
+.fab{position:fixed;right:max(16px,calc(50vw - 520px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:4;min-height:56px;padding:0 22px;border-radius:16px;box-shadow:0 5px 18px #0005}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:90dvh;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto}
+@media(min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:#0009}dialog form,.pad{padding:22px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:15px}
+dialog h2{font:800 23px/1.15 system-ui}label{display:grid;gap:6px;font-weight:600}
+dialog input[type=text],select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-weight:400}
+.act{display:flex;gap:10px;flex-wrap:wrap}.act .btn{flex:1}.soft{color:var(--soft);font-size:15px}
+.li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.li span{flex:1;font-weight:600;overflow-wrap:anywhere}.li i{width:14px;height:26px;border-radius:4px;background:var(--c)}
+.sw{display:flex;gap:9px;flex-wrap:wrap}.sw label{display:block}.sw input{position:absolute;opacity:0}.sw i{display:block;width:44px;height:44px;border-radius:10px;background:var(--c)}.sw input:checked+i{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}.sw input:focus-visible+i{outline:3px solid var(--accent);outline-offset:7px}
+#view{position:fixed;inset:0;background:#0b1214;color:#fff;z-index:10;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+#view header{display:flex;align-items:center;padding:calc(4px + env(safe-area-inset-top)) 4px 4px;background:var(--head)}#view header div{flex:1;min-width:0;padding:0 6px}#view header b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view header small{color:#b9caca}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none}#stage img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;-webkit-user-drag:none;background:#fff}
+#stage .nav{position:absolute;top:50%;margin-top:-28px;width:48px;height:56px;background:#0b1214b3;border-radius:12px;display:none}@media(hover:hover){#stage .nav{display:grid}}
+#prev{left:10px}#next{right:10px}.fav[aria-pressed=true]{color:var(--accent)}.fav[aria-pressed=true] svg{fill:currentColor}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:12px;z-index:30;width:max-content;max-width:88vw;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+footer{text-align:center;color:var(--soft);font-size:14px;margin-top:34px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="bar"><h1>Handy<i>Cards</i></h1><button class="ic" id="bMenu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Buscar tarjeta" aria-label="Buscar tarjeta" autocomplete="off"></div>
+  <div class="tabs" id="tabs"></div></div></div>
+<div class="edge" id="edge"></div>
+<main class="in"><div id="note"></div><div class="grid" id="grid"></div><div id="empty"></div><footer>Hecho por JoséWhite's PanaMentorLabs</footer></main>
+<button class="btn pri fab" id="bAdd">+ Agregar tarjetas</button>
+<input type="file" id="fImg" accept="image/*" multiple hidden><input type="file" id="fBak" hidden>
+<section id="view" hidden aria-label="Visor de tarjeta">
+  <header><button class="ic" id="vBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="vName"></b><small id="vPos"></small></div>
+  <button class="ic fav" id="vFav" aria-label="Favorita"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z"/></svg></button>
+  <button class="ic" id="vEdit" aria-label="Editar tarjeta"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/></svg></button></header>
+  <div id="stage"><img id="vImg" alt=""><button class="nav ic" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav ic" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</section>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), dlg = $('dlg');
+const COLORS = ['#3d9a6b','#e07a3f','#cf4a4a','#3c7fc0','#8a63b8','#c99a1c','#2c98a0','#c65a92'];
+const NONE = { id: '', name: 'Sin categoría', color: '#7d8c8f' };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const onColor = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .18 ? '#101f22' : '#fff'; };
+const plural = n => n + (n === 1 ? ' tarjeta' : ' tarjetas');
+const LS = { get(k) { try { return localStorage.getItem('hc_' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('hc_' + k, v); } catch {} } };
+let db, cards = [], cats = [], tab = 'all', urls = new Map(), tT;
+
+/* ---------- Base de datos ---------- */
+const openDB = () => new Promise((ok, no) => {
+  const r = indexedDB.open('handycards', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('cards', { keyPath: 'id' }); r.result.createObjectStore('cats', { keyPath: 'id' }); r.result.createObjectStore('imgs'); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const tx = (stores, mode, fn) => new Promise((ok, no) => {
+  const t = db.transaction(stores, mode); let out;
+  t.oncomplete = () => ok(out && 'result' in out ? out.result : undefined); t.onerror = t.onabort = () => no(t.error);
+  out = fn(...stores.map(s => t.objectStore(s)));
+});
+const saveCard = c => tx(['cards'], 'readwrite', s => { s.put(c); });
+const load = async () => { cards = await tx(['cards'], 'readonly', s => s.getAll()); cats = (await tx(['cats'], 'readonly', s => s.getAll())).sort((a, b) => a.order - b.order); };
+const catOf = c => cats.find(k => k.id === c.cat) || NONE;
+
+/* ---------- Pantalla principal ---------- */
+function listFor() {
+  const q = norm($('q').value.trim());
+  let l = [...cards].sort((a, b) => b.created - a.created || a.name.localeCompare(b.name, 'es', { numeric: true }));
+  if (tab === 'fav') l = l.filter(c => c.fav);
+  else if (tab === 'rec') l = l.filter(c => c.viewed).sort((a, b) => b.viewed - a.viewed).slice(0, 20);
+  else if (tab !== 'all') l = l.filter(c => catOf(c).id === tab.slice(2));
+  return q ? l.filter(c => norm(c.name + ' ' + catOf(c).name).includes(q)) : l;
+}
+function thumb(c) { if (!urls.has(c.id)) urls.set(c.id, URL.createObjectURL(c.thumb)); return urls.get(c.id); }
+function render() {
+  const T = [['all', 'Todas', '#dfe7e5', cards.length], ['fav', 'Favoritas', '#ffb938', cards.filter(c => c.fav).length], ['rec', 'Recientes', '#8fb7bd', '']]
+    .concat(cats.map(k => ['c:' + k.id, k.name, k.color, cards.filter(c => c.cat === k.id).length]));
+  const loose = cards.filter(c => catOf(c) === NONE).length; if (loose) T.push(['c:', NONE.name, NONE.color, loose]);
+  if (!T.some(t => t[0] === tab)) tab = 'all';
+  $('tabs').innerHTML = T.map(([id, n, c, k]) => `<button class="tab" data-t="${esc(id)}" aria-pressed="${id === tab}" style="--c:${c};--ct:${onColor(c)}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('') + '<button class="tab" data-t="+" style="--c:#12343b" aria-label="Nueva categoría">+</button>';
+  $('edge').style.setProperty('--c', T.find(t => t[0] === tab)[2]);
+  const l = listFor();
+  $('grid').innerHTML = l.map(c => `<button class="c" data-id="${esc(c.id)}" style="--c:${catOf(c).color}"><img src="${thumb(c)}" alt="" loading="lazy">${c.fav ? '<span class="st" aria-label="Favorita">★</span>' : ''}<b>${esc(c.name)}</b></button>`).join('');
+  const q = $('q').value.trim();
+  const E = !cards.length ? ['Tu tarjetero está vacío', 'Agrega las tarjetas que tienes en la galería. Se guardan solo en este dispositivo.'] : q ? ['No encontré esa tarjeta', 'Prueba con otra palabra o busca en Todas.'] : tab === 'fav' ? ['Aún no tienes favoritas', 'Abre una tarjeta y toca la estrella.'] : tab === 'rec' ? ['Nada visto todavía', 'Aquí aparecerán las últimas tarjetas que abras.'] : ['Categoría vacía', 'Agrega una tarjeta o mueve aquí una que ya tengas.'];
+  $('empty').innerHTML = l.length ? '' : `<div class="empty"><h2>${E[0]}</h2><p>${E[1]}</p></div>`;
+  const pend = cards.filter(c => c.created > +(LS.get('backup') || 0)).length;
+  $('note').innerHTML = pend >= 5 ? `<div class="note"><span>${plural(pend)} sin respaldo.</span><button class="btn" id="bBak">Respaldar</button></div>` : '';
+  if (pend >= 5) $('bBak').onclick = exportAll;
+}
+$('tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; if (b.dataset.t === '+') return catForm(); tab = b.dataset.t; const x = $('tabs').scrollLeft; render(); $('tabs').scrollLeft = x; $('tabs').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'nearest', block: 'nearest' }); scrollTo(0, 0); };
+$('q').oninput = render;
+$('grid').onclick = e => { const b = e.target.closest('.c'); if (b) openView(b.dataset.id); };
+function toast(m) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tT); tT = setTimeout(() => $('toast').classList.remove('on'), 3200); }
+const fail = e => { console.error(e); toast(e && e.name === 'QuotaExceededError' ? 'No hay espacio suficiente en el dispositivo.' : 'No se pudo completar. ' + (e && e.message || '')); };
+
+/* ---------- Diálogos ---------- */
+function show(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close()); }
+dlg.onclick = e => { if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right || e.clientY > r.bottom) dlg.close(); } };
+const ask = (title, text, yes) => new Promise(ok => {
+  show(`<div class="pad"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="act"><button class="btn" data-x autofocus>Cancelar</button><button class="btn dan" id="dY">${esc(yes)}</button></div></div>`);
+  let v = false; $('dY').onclick = () => { v = true; dlg.close(); }; dlg.addEventListener('close', () => ok(v), { once: true });
+});
+const catOpts = sel => [NONE, ...cats].map(k => `<option value="${esc(k.id)}" ${k.id === sel ? 'selected' : ''}>${esc(k.name)}</option>`).join('');
+function catForm(k) {
+  const col = k ? k.color : COLORS[cats.length % COLORS.length];
+  show(`<form><h2>${k ? 'Editar categoría' : 'Nueva categoría'}</h2><label>Nombre<input type="text" id="kN" maxlength="30" required value="${esc(k ? k.name : '')}"></label><div class="sw" role="radiogroup" aria-label="Color">${COLORS.map((c, i) => `<label style="--c:${c}"><input type="radio" name="kc" value="${c}" aria-label="Color ${i + 1}" ${c === col ? 'checked' : ''}><i></i></label>`).join('')}</div><div class="act"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Guardar</button></div></form>`);
+  dlg.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const name = $('kN').value.trim(); if (!name) return;
+    if (cats.some(x => x !== k && norm(x.name) === norm(name))) return toast('Ya existe esa categoría.');
+    const n = { id: k ? k.id : uid(), order: k ? k.order : Date.now(), name, color: dlg.querySelector('[name=kc]:checked').value };
+    try { await tx(['cats'], 'readwrite', s => { s.put(n); }); await load(); if (!k) tab = 'c:' + n.id; dlg.close(); render(); } catch (x) { fail(x); }
+  };
+}
+function catList() {
+  show(`<div class="pad"><h2>Categorías</h2><div>${cats.map(k => `<div class="li" style="--c:${k.color}"><i></i><span>${esc(k.name)}</span><button class="btn" data-e="${esc(k.id)}">Editar</button><button class="btn dan" data-d="${esc(k.id)}">Borrar</button></div>`).join('') || '<p class="soft">No hay categorías.</p>'}</div><div class="act"><button class="btn" data-x>Cerrar</button><button class="btn pri" id="kNew">Nueva categoría</button></div></div>`);
+  $('kNew').onclick = () => catForm();
+  dlg.querySelectorAll('[data-e]').forEach(b => b.onclick = () => catForm(cats.find(k => k.id === b.dataset.e)));
+  dlg.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+    const k = cats.find(x => x.id === b.dataset.d), n = cards.filter(c => c.cat === k.id); 
+    if (!await ask(`¿Borrar "${k.name}"?`, n.length ? `${plural(n.length)} pasará${n.length > 1 ? 'n' : ''} a "Sin categoría". No se borra ninguna imagen.` : 'La categoría está vacía.', 'Borrar categoría')) return;
+    try { await tx(['cats', 'cards'], 'readwrite', (a, s) => { a.delete(k.id); n.forEach(c => { c.cat = ''; s.put(c); }); }); await load(); render(); } catch (x) { fail(x); }
+  });
+}
+$('bMenu').onclick = async () => {
+  const last = +LS.get('backup'); let room = '';
+  try { const s = await navigator.storage.estimate(); room = ` · ${(s.usage / 1048576).toFixed(1)} MB usados`; } catch {}
+  show(`<div class="pad"><h2>Tu tarjetero</h2><p class="soft">${plural(cards.length)}${room}<br>Último respaldo: ${last ? new Date(last).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' }) : 'ninguno'}</p>
+  <button class="btn pri" id="mE" ${cards.length ? '' : 'disabled'}>Crear respaldo</button><button class="btn" id="mI">Restaurar respaldo</button><p class="soft">El respaldo contiene tus imágenes sin cifrar. Guárdalo en un lugar privado.</p>
+  <button class="btn" id="mC">Organizar categorías</button><button class="btn" id="mU">Limpiar caché y actualizar la app</button><p class="soft">Limpiar la caché no borra tus tarjetas. Sí las borra eliminar los datos del sitio en Chrome.</p><button class="btn" data-x>Cerrar</button></div>`);
+  $('mE').onclick = () => { dlg.close(); exportAll(); }; $('mI').onclick = () => { dlg.close(); $('fBak').click(); }; $('mC').onclick = catList;
+  $('mU').onclick = async () => {
+    if (!navigator.onLine) return toast('Conéctate a internet para actualizar.');
+    try { for (const k of await caches.keys()) if (k.startsWith('handycards-')) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} location.reload();
+  };
+};
+
+/* ---------- Agregar y editar ---------- */
+$('bAdd').onclick = () => $('fImg').click();
+async function makeThumb(blob) {
+  const u = URL.createObjectURL(blob), im = new Image();
+  try {
+    im.src = u; await im.decode(); const w = im.naturalWidth || 800, h = im.naturalHeight || 1000, W = 400, H = Math.max(1, Math.min(500, Math.round(W * h / w))), cv = document.createElement('canvas');
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, W * h / w);
+    return await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('miniatura')), 'image/jpeg', .85));
+  } finally { URL.revokeObjectURL(u); }
+}
+$('fImg').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addForm(fs); };
+function addForm(fs) {
+  const cur = tab.startsWith('c:') ? tab.slice(2) : '';
+  const clean = n => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Tarjeta';
+  show(`<form><h2>Agregar ${plural(fs.length)}</h2><label>Categoría<select id="aC">${catOpts(cur)}</select></label>${fs.map((f, i) => `<label>${fs.length > 1 ? 'Nombre ' + (i + 1) : 'Nombre'}<input type="text" class="aN" maxlength="80" value="${esc(clean(f.name))}"></label>`).join('')}<div class="act"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri" id="aS">Guardar</button></div></form>`);
+  dlg.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const names = [...dlg.querySelectorAll('.aN')].map(i => i.value.trim()), cat = $('aC').value; $('aS').disabled = true; $('aS').textContent = 'Guardando…';
+    let ok = 0, dup = 0, bad = 0, err;
+    for (let i = 0; i < fs.length; i++) {
+      const f = fs[i]; if (cards.some(c => c.file === f.name && c.size === f.size)) { dup++; continue; }
+      let blob, th; try { blob = new Blob([await f.arrayBuffer()], { type: f.type }); th = await makeThumb(blob); } catch { bad++; continue; }
+      const c = { id: uid(), name: names[i] || clean(f.name), cat, fav: false, created: Date.now(), viewed: 0, file: f.name, size: f.size, type: f.type, thumb: th };
+      try { await tx(['cards', 'imgs'], 'readwrite', (s, m) => { s.put(c); m.put(blob, c.id); }); cards.push(c); ok++; } catch (x) { err = x; break; }
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    dlg.close(); if (ok) { $('q').value = ''; tab = cat ? 'c:' + cat : 'all'; } render();
+    if (err) return fail(err);
+    toast([ok && plural(ok) + (ok > 1 ? ' agregadas' : ' agregada'), dup && dup + ' ya estaba' + (dup > 1 ? 'n' : ''), bad && bad + ' no se pudo abrir'].filter(Boolean).join(' · '));
+  };
+}
+function editForm(c) {
+  show(`<form><h2>Editar tarjeta</h2><label>Nombre<input type="text" id="eN" maxlength="80" required value="${esc(c.name)}"></label><label>Categoría<select id="eC">${catOpts(catOf(c).id)}</select></label><div class="act"><button type="button" class="btn dan" id="eD">Borrar</button><button class="btn pri">Guardar</button></div></form>`);
+  dlg.querySelector('form').onsubmit = async e => { e.preventDefault(); const n = $('eN').value.trim(); if (!n) return; const old = [c.name, c.cat]; c.name = n; c.cat = $('eC').value; try { await saveCard(c); dlg.close(); $('vName').textContent = c.name; render(); } catch (x) { [c.name, c.cat] = old; fail(x); } };
+  $('eD').onclick = async () => {
+    if (!await ask('¿Borrar esta tarjeta?', `"${c.name}" se borrará de HandyCards. El archivo de tu galería no cambia.`, 'Borrar tarjeta')) return;
+    try { await tx(['cards', 'imgs'], 'readwrite', (s, m) => { s.delete(c.id); m.delete(c.id); }); cards = cards.filter(x => x !== c); URL.revokeObjectURL(urls.get(c.id)); urls.delete(c.id); history.back(); render(); toast('Tarjeta borrada'); } catch (x) { fail(x); }
+  };
+}
+
+/* ---------- Respaldo: "HCARDS1\n" + largo del índice (4 bytes) + índice JSON + imágenes ---------- */
+const MAGIC = 'HCARDS1\n';
+async function exportAll() {
+  if (!cards.length) return; toast('Preparando respaldo…');
+  try {
+    const at = Date.now(), parts = [], idx = { cats, cards: [] };
+    for (const c of cards) { const b = await tx(['imgs'], 'readonly', s => s.get(c.id)); if (!b) continue; const { thumb: t, ...m } = c; idx.cards.push({ ...m, n: b.size, tn: t.size }); parts.push(b, t); }
+    const j = new TextEncoder().encode(JSON.stringify(idx)), len = new DataView(new ArrayBuffer(4)); len.setUint32(0, j.length);
+    const u = URL.createObjectURL(new Blob([MAGIC, len.buffer, j, ...parts], { type: 'application/octet-stream' })), a = document.createElement('a');
+    a.href = u; a.download = `HandyCards ${new Date(at).toLocaleDateString('en-CA')}.handycards`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    LS.set('backup', at); render(); toast('Respaldo en tu carpeta de descargas');
+  } catch (e) { fail(e); }
+}
+$('fBak').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const bad = () => new Error('Ese archivo no es un respaldo válido.');
+    if (await f.slice(0, 8).text() !== MAGIC) throw bad();
+    const n = new DataView(await f.slice(8, 12).arrayBuffer()).getUint32(0); let p = 12 + n, idx;
+    try { idx = JSON.parse(await f.slice(12, p).text()); } catch { throw bad(); }
+    if (!Array.isArray(idx.cards) || !Array.isArray(idx.cats) || p + idx.cards.reduce((s, c) => s + c.n + c.tn, 0) !== f.size) throw new Error('El respaldo está incompleto.');
+    const map = {}, newCats = [];
+    idx.cats.forEach((k, i) => { const name = String(k.name).slice(0, 30), same = cats.find(x => x.id === k.id || norm(x.name) === norm(name)); if (same) map[k.id] = same.id; else { const id = String(k.id); map[k.id] = id; newCats.push({ id, name, color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : COLORS[i % 8], order: +k.order || Date.now() + i }); } });
+    if (newCats.length) await tx(['cats'], 'readwrite', s => { newCats.forEach(k => s.put(k)); });
+    let add = 0, skip = 0;
+    for (const m of idx.cards) {
+      const a = p, b = a + m.n; p = b + m.tn; if (cards.some(c => c.id === m.id)) { skip++; continue; }
+      const type = /^image\//.test(m.type) ? m.type : 'image/png', img = new Blob([await f.slice(a, b).arrayBuffer()], { type }), th = new Blob([await f.slice(b, p).arrayBuffer()], { type: 'image/jpeg' });
+      const c = { id: String(m.id), name: String(m.name).slice(0, 80), cat: map[m.cat] || '', fav: !!m.fav, created: +m.created || Date.now(), viewed: +m.viewed || 0, file: String(m.file), size: m.n, type, thumb: th };
+      await tx(['cards', 'imgs'], 'readwrite', (s, i) => { s.put(c); i.put(img, c.id); }); add++;
+    }
+    await load(); render(); toast(`${plural(add)} restaurada${add === 1 ? '' : 's'}${skip ? ` · ${skip} ya estaba${skip > 1 ? 'n' : ''}` : ''}`);
+  } catch (x) { await load(); render(); fail(x); }
+};
+
+/* ---------- Visor ---------- */
+const V = { list: [], i: 0, s: 1, x: 0, y: 0, min: 1, w: 1, h: 1, url: '', lock: null }, img = $('vImg'), stage = $('stage');
+async function openView(id) { V.list = listFor().map(c => c.id); V.i = V.list.indexOf(id); $('view').hidden = false; document.body.style.overflow = 'hidden'; history.pushState({ v: 1 }, ''); $('vBack').focus({ preventScroll: true }); wake(); await showCard(); }
+async function wake() { try { V.lock = await navigator.wakeLock.request('screen'); if ($('view').hidden) V.lock.release(); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('view').hidden) wake(); });
+function closeView() { if ($('view').hidden) return; const id = V.list[V.i]; $('view').hidden = true; document.body.style.overflow = ''; if (V.lock) V.lock.release().catch(() => {}); V.lock = null; if (V.url) URL.revokeObjectURL(V.url); V.url = ''; img.removeAttribute('src'); render(); const b = [...document.querySelectorAll('.c')].find(x => x.dataset.id === id); if (b) b.focus({ preventScroll: true }); }
+addEventListener('popstate', () => { if (dlg.open) dlg.close(); closeView(); });
+$('vBack').onclick = () => history.back();
+const cur = () => cards.find(c => c.id === V.list[V.i]);
+async function showCard() {
+  const c = cur(); if (!c) return; $('vName').textContent = c.name; $('vPos').textContent = `${V.i + 1} de ${V.list.length}`; $('vFav').setAttribute('aria-pressed', c.fav); $('prev').style.visibility = V.i ? '' : 'hidden'; $('next').style.visibility = V.i < V.list.length - 1 ? '' : 'hidden';
+  try {
+    const b = await tx(['imgs'], 'readonly', s => s.get(c.id)); if (cur() !== c || $('view').hidden) return; if (!b) throw new Error('Falta la imagen.');
+    const old = V.url; V.url = URL.createObjectURL(b); img.style.visibility = 'hidden'; img.alt = c.name; img.src = V.url; if (old) URL.revokeObjectURL(old);
+    await img.decode(); if (cur() !== c) return; fit(); img.style.visibility = ''; c.viewed = Date.now(); await saveCard(c);
+  } catch (x) { if (cur() === c && !$('view').hidden) fail(x); }
+}
+function fit() { V.w = img.naturalWidth || 800; V.h = img.naturalHeight || 1000; const W = stage.clientWidth, H = stage.clientHeight; img.style.width = V.w + 'px'; img.style.height = V.h + 'px'; V.min = Math.min(W / V.w, H / V.h); V.s = V.min; /* tarjeta muy larga en teléfono: empieza a lo ancho, desde arriba */ if (W < 700 && V.w * V.min < W * .72) V.s = W / V.w; V.x = 0; V.y = 0; put(); }
+function put() { const W = stage.clientWidth, H = stage.clientHeight, w = V.w * V.s, h = V.h * V.s; V.x = w <= W + 1 ? (W - w) / 2 : Math.min(0, Math.max(W - w, V.x)); V.y = h <= H + 1 ? (H - h) / 2 : Math.min(0, Math.max(H - h, V.y)); img.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; }
+function zoom(s, px, py) { s = Math.max(V.min, Math.min(Math.max(V.min * 8, 2), s)); V.x = px - (px - V.x) * s / V.s; V.y = py - (py - V.y) * s / V.s; V.s = s; put(); }
+function go(d) { const n = V.i + d; if (n < 0 || n >= V.list.length) return put(); V.i = n; showCard(); }
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('vFav').onclick = async () => { const c = cur(); c.fav = !c.fav; $('vFav').setAttribute('aria-pressed', c.fav); try { await saveCard(c); } catch (x) { fail(x); } };
+$('vEdit').onclick = () => editForm(cur());
+const P = new Map(); let g = null, lastTap = null;
+const at = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+stage.onpointerdown = e => { if (e.target.closest('.nav')) return; stage.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); if (P.size === 1) g = { x0: at(e).x, y0: at(e).y, t: Date.now(), free: V.w * V.s <= stage.clientWidth + 1, dx: 0 }; else if (g) g.multi = true; };
+stage.onpointermove = e => {
+  if (!P.has(e.pointerId) || !g) return; const a = P.get(e.pointerId), b = at(e);
+  if (P.size === 2) { const o = [...P].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(a.x - o.x, a.y - o.y), d1 = Math.hypot(b.x - o.x, b.y - o.y); V.x += (b.x - a.x) / 2; V.y += (b.y - a.y) / 2; if (d0 > 0) zoom(V.s * d1 / d0, (b.x + o.x) / 2, (b.y + o.y) / 2); }
+  else if (P.size === 1) { V.x += b.x - a.x; V.y += b.y - a.y; put(); if (g.free && !g.multi) { g.dx = b.x - g.x0; g.dy = b.y - g.y0; if (Math.abs(g.dx) > Math.abs(g.dy)) img.style.transform = `translate(${V.x + g.dx}px,${V.y}px) scale(${V.s})`; } }
+  P.set(e.pointerId, b);
+};
+const up = e => {
+  if (!P.delete(e.pointerId) || P.size || !g) return; const p = at(e), G = g; g = null;
+  if (e.type === 'pointercancel' || G.multi) { lastTap = null; return put(); }
+  const dx = p.x - G.x0, dy = p.y - G.y0;
+  if (Math.hypot(dx, dy) < 10 && Date.now() - G.t < 300) { if (lastTap && Date.now() - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) { lastTap = null; V.s > V.min * 1.05 ? zoom(V.min, p.x, p.y) : zoom(V.min * 2.5, p.x, p.y); } else lastTap = { ...p, t: Date.now() }; return; }
+  if (G.free && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); else put();
+};
+stage.onpointerup = stage.onpointercancel = up;
+stage.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(V.s * Math.exp(-e.deltaY / 400), p.x, p.y); }, { passive: false });
+addEventListener('resize', () => { if (!$('view').hidden && V.url && img.complete) fit(); });
+addEventListener('keydown', e => { if ($('view').hidden || dlg.open) return; if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
+
+/* ---------- Inicio ---------- */
+(async () => {
+  try {
+    db = await openDB(); await load();
+    if (!cats.length && !cards.length && !LS.get('init')) { const t = Date.now(); await tx(['cats'], 'readwrite', s => { ['Salud', 'Cocina', 'Emergencias', 'Instrucciones'].forEach((n, i) => s.put({ id: uid() + i, name: n, color: COLORS[i], order: t + i })); }); await load(); }
+    LS.set('init', '1'); render();
+  } catch (e) { $('empty').innerHTML = '<div class="empty"><h2>No se pudo abrir el tarjetero</h2><p>Este navegador no permite guardar datos. Prueba fuera del modo incógnito, en Chrome.</p></div>'; console.error(e); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(console.error);
+})();
+</script>
+</body>
+</html>

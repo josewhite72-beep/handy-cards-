@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>HandyCards</title>
 <meta name="author" content="JoséWhite's PanaMentorLabs">
 <meta name="description" content="Visor personal de tarjetas por categorías, sin conexión.">
@@ -38,6 +38,8 @@ main{padding:16px 16px 120px}
 .c img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;display:block;background:#fff}
 .c b{padding:9px 11px 11px;font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .c .st{position:absolute;top:7px;right:7px;width:28px;height:28px;background:var(--head);color:var(--accent);border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1}
+.c .nt{position:absolute;top:7px;left:7px;width:28px;height:28px;background:var(--head);color:#fff;border-radius:50%;display:grid;place-items:center}.nt svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#vNote{position:relative}#vNote.has::after{content:'';position:absolute;top:8px;right:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .empty{max-width:380px;margin:9vh auto 0;text-align:center}.empty h2{font:800 25px/1.15 system-ui;margin-bottom:8px}.empty p{color:var(--soft);margin-bottom:18px}
 .btn{min-height:48px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--card);border:1.5px solid var(--line)}.pri{background:var(--accent);border-color:var(--accent);color:#142a2f}.dan{color:var(--danger)}
 .fab{position:fixed;right:max(16px,calc(50vw - 520px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:4;min-height:56px;padding:0 22px;border-radius:16px;box-shadow:0 5px 18px #0005}
@@ -45,7 +47,7 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-heig
 @media(min-width:600px){dialog{margin:auto;border-radius:20px}}
 dialog::backdrop{background:#0009}dialog form,.pad{padding:22px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:15px}
 dialog h2{font:800 23px/1.15 system-ui}label{display:grid;gap:6px;font-weight:600}
-dialog input[type=text],select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-weight:400}
+textarea{width:100%;min-height:min(42dvh,300px);resize:vertical;padding:12px;line-height:1.5;font:inherit;color:inherit}dialog input[type=text],select{height:48px;padding:0 12px}dialog input[type=text],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400}
 .act{display:flex;gap:10px;flex-wrap:wrap}.act .btn{flex:1}.soft{color:var(--soft);font-size:15px}
 .li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.li span{flex:1;font-weight:600;overflow-wrap:anywhere}.li i{width:14px;height:26px;border-radius:4px;background:var(--c)}
 .sw{display:flex;gap:9px;flex-wrap:wrap}.sw label{display:block}.sw input{position:absolute;opacity:0}.sw i{display:block;width:44px;height:44px;border-radius:10px;background:var(--c)}.sw input:checked+i{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}.sw input:focus-visible+i{outline:3px solid var(--accent);outline-offset:7px}
@@ -71,6 +73,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;margin-top:34px}
 <section id="view" hidden aria-label="Visor de tarjeta">
   <header><button class="ic" id="vBack" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="vName"></b><small id="vPos"></small></div>
   <button class="ic fav" id="vFav" aria-label="Favorita"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z"/></svg></button>
+  <button class="ic" id="vNote" aria-label="Notas"><svg viewBox="0 0 24 24"><path d="M5 3.500h14v11l-5.500 6H5z"/><path d="M19 14.500h-5.500v6M8.500 8h7M8.500 12h4"/></svg></button>
   <button class="ic" id="vEdit" aria-label="Editar tarjeta"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/></svg></button></header>
   <div id="stage"><img id="vImg" alt=""><button class="nav ic" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav ic" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </section>
@@ -110,7 +113,7 @@ function listFor() {
   if (tab === 'fav') l = l.filter(c => c.fav);
   else if (tab === 'rec') l = l.filter(c => c.viewed).sort((a, b) => b.viewed - a.viewed).slice(0, 20);
   else if (tab !== 'all') l = l.filter(c => catOf(c).id === tab.slice(2));
-  return q ? l.filter(c => norm(c.name + ' ' + catOf(c).name).includes(q)) : l;
+  return q ? l.filter(c => norm(c.name + ' ' + catOf(c).name + ' ' + (c.note || '')).includes(q)) : l;
 }
 function thumb(c) { if (!urls.has(c.id)) urls.set(c.id, URL.createObjectURL(c.thumb)); return urls.get(c.id); }
 function render() {
@@ -121,11 +124,11 @@ function render() {
   $('tabs').innerHTML = T.map(([id, n, c, k]) => `<button class="tab" data-t="${esc(id)}" aria-pressed="${id === tab}" style="--c:${c};--ct:${onColor(c)}">${esc(n)}${k ? `<small>${k}</small>` : ''}</button>`).join('') + '<button class="tab" data-t="+" style="--c:#12343b" aria-label="Nueva categoría">+</button>';
   $('edge').style.setProperty('--c', T.find(t => t[0] === tab)[2]);
   const l = listFor();
-  $('grid').innerHTML = l.map(c => `<button class="c" data-id="${esc(c.id)}" style="--c:${catOf(c).color}"><img src="${thumb(c)}" alt="" loading="lazy">${c.fav ? '<span class="st" aria-label="Favorita">★</span>' : ''}<b>${esc(c.name)}</b></button>`).join('');
+  $('grid').innerHTML = l.map(c => `<button class="c" data-id="${esc(c.id)}" style="--c:${catOf(c).color}"><img src="${thumb(c)}" alt="" loading="lazy">${c.fav ? '<span class="st" aria-label="Favorita">★</span>' : ''}${c.note ? '<span class="nt" role="img" aria-label="Con notas"><svg viewBox="0 0 24 24"><path d="M5 3.500h14v11l-5.500 6H5z"/><path d="M19 14.500h-5.500v6M8.500 8h7M8.500 12h4"/></svg></span>' : ''}<b>${esc(c.name)}</b></button>`).join('');
   const q = $('q').value.trim();
   const E = !cards.length ? ['Tu tarjetero está vacío', 'Agrega las tarjetas que tienes en la galería. Se guardan solo en este dispositivo.'] : q ? ['No encontré esa tarjeta', 'Prueba con otra palabra o busca en Todas.'] : tab === 'fav' ? ['Aún no tienes favoritas', 'Abre una tarjeta y toca la estrella.'] : tab === 'rec' ? ['Nada visto todavía', 'Aquí aparecerán las últimas tarjetas que abras.'] : ['Categoría vacía', 'Agrega una tarjeta o mueve aquí una que ya tengas.'];
   $('empty').innerHTML = l.length ? '' : `<div class="empty"><h2>${E[0]}</h2><p>${E[1]}</p></div>`;
-  const pend = cards.filter(c => c.created > +(LS.get('backup') || 0)).length;
+  const pend = cards.filter(c => Math.max(c.created, c.mod || 0) > +(LS.get('backup') || 0)).length;
   $('note').innerHTML = pend >= 5 ? `<div class="note"><span>${plural(pend)} sin respaldo.</span><button class="btn" id="bBak">Respaldar</button></div>` : '';
   if (pend >= 5) $('bBak').onclick = exportAll;
 }
@@ -215,6 +218,16 @@ function editForm(c) {
   };
 }
 
+function markNote(c) { $('vNote').classList.toggle('has', !!c.note); $('vNote').setAttribute('aria-label', c.note ? 'Ver notas' : 'Agregar notas'); }
+function noteForm(c) {
+  show(`<div class="pad"><h2>Notas</h2><p class="soft">${esc(c.name)}</p><textarea id="nT" maxlength="5000" aria-label="Notas de la tarjeta" placeholder="Escribe o pega aquí lo que quieras recordar">${esc(c.note || '')}</textarea><div class="act"><button class="btn pri" data-x ${c.note ? 'autofocus' : ''}>Guardar y cerrar</button></div><p class="soft" id="nS">Las notas se guardan solas mientras escribes.</p></div>`);
+  let t, dirty = false;
+  const save = async () => { clearTimeout(t); if (!dirty) return; dirty = false; try { await saveCard(c); if ($('nS')) $('nS').textContent = 'Guardado.'; } catch (x) { dirty = true; if ($('nS')) $('nS').textContent = 'No se pudo guardar.'; fail(x); } };
+  $('nT').oninput = e => { c.note = e.target.value.trim() ? e.target.value : ''; c.mod = Date.now(); dirty = true; $('nS').textContent = 'Guardando…'; clearTimeout(t); t = setTimeout(save, 400); };
+  const leave = () => { if (document.hidden) save(); }; document.addEventListener('visibilitychange', leave);
+  dlg.addEventListener('close', () => { document.removeEventListener('visibilitychange', leave); save(); markNote(c); }, { once: true });
+}
+
 /* ---------- Respaldo: "HCARDS1\n" + largo del índice (4 bytes) + índice JSON + imágenes ---------- */
 const MAGIC = 'HCARDS1\n';
 async function exportAll() {
@@ -239,14 +252,15 @@ $('fBak').onchange = async e => {
     const map = {}, newCats = [];
     idx.cats.forEach((k, i) => { const name = String(k.name).slice(0, 30), same = cats.find(x => x.id === k.id || norm(x.name) === norm(name)); if (same) map[k.id] = same.id; else { const id = String(k.id); map[k.id] = id; newCats.push({ id, name, color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : COLORS[i % 8], order: +k.order || Date.now() + i }); } });
     if (newCats.length) await tx(['cats'], 'readwrite', s => { newCats.forEach(k => s.put(k)); });
-    let add = 0, skip = 0;
+    let add = 0, skip = 0, notes = 0;
     for (const m of idx.cards) {
-      const a = p, b = a + m.n; p = b + m.tn; if (cards.some(c => c.id === m.id)) { skip++; continue; }
+      const a = p, b = a + m.n; p = b + m.tn; const note = typeof m.note === 'string' ? m.note.slice(0, 5000) : '', have = cards.find(c => c.id === m.id);
+      if (have) { skip++; if (note && !have.note) { have.note = note; have.mod = +m.mod || Date.now(); await saveCard(have); notes++; } continue; }
       const type = /^image\//.test(m.type) ? m.type : 'image/png', img = new Blob([await f.slice(a, b).arrayBuffer()], { type }), th = new Blob([await f.slice(b, p).arrayBuffer()], { type: 'image/jpeg' });
-      const c = { id: String(m.id), name: String(m.name).slice(0, 80), cat: map[m.cat] || '', fav: !!m.fav, created: +m.created || Date.now(), viewed: +m.viewed || 0, file: String(m.file), size: m.n, type, thumb: th };
+      const c = { id: String(m.id), name: String(m.name).slice(0, 80), cat: map[m.cat] || '', fav: !!m.fav, created: +m.created || Date.now(), viewed: +m.viewed || 0, note, mod: +m.mod || 0, file: String(m.file), size: m.n, type, thumb: th };
       await tx(['cards', 'imgs'], 'readwrite', (s, i) => { s.put(c); i.put(img, c.id); }); add++;
     }
-    await load(); render(); toast(`${plural(add)} restaurada${add === 1 ? '' : 's'}${skip ? ` · ${skip} ya estaba${skip > 1 ? 'n' : ''}` : ''}`);
+    await load(); render(); toast(`${plural(add)} restaurada${add === 1 ? '' : 's'}${skip ? ` · ${skip} ya estaba${skip > 1 ? 'n' : ''}` : ''}${notes ? ` · ${notes} nota${notes > 1 ? 's' : ''} recuperada${notes > 1 ? 's' : ''}` : ''}`);
   } catch (x) { await load(); render(); fail(x); }
 };
 
@@ -260,19 +274,20 @@ addEventListener('popstate', () => { if (dlg.open) dlg.close(); closeView(); });
 $('vBack').onclick = () => history.back();
 const cur = () => cards.find(c => c.id === V.list[V.i]);
 async function showCard() {
-  const c = cur(); if (!c) return; $('vName').textContent = c.name; $('vPos').textContent = `${V.i + 1} de ${V.list.length}`; $('vFav').setAttribute('aria-pressed', c.fav); $('prev').style.visibility = V.i ? '' : 'hidden'; $('next').style.visibility = V.i < V.list.length - 1 ? '' : 'hidden';
+  const c = cur(); if (!c) return; $('vName').textContent = c.name; $('vPos').textContent = `${V.i + 1} de ${V.list.length}`; $('vFav').setAttribute('aria-pressed', c.fav); markNote(c); $('prev').style.visibility = V.i ? '' : 'hidden'; $('next').style.visibility = V.i < V.list.length - 1 ? '' : 'hidden';
   try {
     const b = await tx(['imgs'], 'readonly', s => s.get(c.id)); if (cur() !== c || $('view').hidden) return; if (!b) throw new Error('Falta la imagen.');
     const old = V.url; V.url = URL.createObjectURL(b); img.style.visibility = 'hidden'; img.alt = c.name; img.src = V.url; if (old) URL.revokeObjectURL(old);
     await img.decode(); if (cur() !== c) return; fit(); img.style.visibility = ''; c.viewed = Date.now(); await saveCard(c);
   } catch (x) { if (cur() === c && !$('view').hidden) fail(x); }
 }
-function fit() { V.w = img.naturalWidth || 800; V.h = img.naturalHeight || 1000; const W = stage.clientWidth, H = stage.clientHeight; img.style.width = V.w + 'px'; img.style.height = V.h + 'px'; V.min = Math.min(W / V.w, H / V.h); V.s = V.min; /* tarjeta muy larga en teléfono: empieza a lo ancho, desde arriba */ if (W < 700 && V.w * V.min < W * .72) V.s = W / V.w; V.x = 0; V.y = 0; put(); }
+function fit() { V.w = img.naturalWidth || 800; V.h = img.naturalHeight || 1000; const W = stage.clientWidth, H = stage.clientHeight; V.W = W; V.H = H; img.style.width = V.w + 'px'; img.style.height = V.h + 'px'; V.min = Math.min(W / V.w, H / V.h); V.s = V.min; /* tarjeta muy larga en teléfono: empieza a lo ancho, desde arriba */ if (W < 700 && V.w * V.min < W * .72) V.s = W / V.w; V.x = 0; V.y = 0; put(); }
 function put() { const W = stage.clientWidth, H = stage.clientHeight, w = V.w * V.s, h = V.h * V.s; V.x = w <= W + 1 ? (W - w) / 2 : Math.min(0, Math.max(W - w, V.x)); V.y = h <= H + 1 ? (H - h) / 2 : Math.min(0, Math.max(H - h, V.y)); img.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; }
 function zoom(s, px, py) { s = Math.max(V.min, Math.min(Math.max(V.min * 8, 2), s)); V.x = px - (px - V.x) * s / V.s; V.y = py - (py - V.y) * s / V.s; V.s = s; put(); }
 function go(d) { const n = V.i + d; if (n < 0 || n >= V.list.length) return put(); V.i = n; showCard(); }
 $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
 $('vFav').onclick = async () => { const c = cur(); c.fav = !c.fav; $('vFav').setAttribute('aria-pressed', c.fav); try { await saveCard(c); } catch (x) { fail(x); } };
+$('vNote').onclick = () => noteForm(cur());
 $('vEdit').onclick = () => editForm(cur());
 const P = new Map(); let g = null, lastTap = null;
 const at = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -292,7 +307,7 @@ const up = e => {
 };
 stage.onpointerup = stage.onpointercancel = up;
 stage.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(V.s * Math.exp(-e.deltaY / 400), p.x, p.y); }, { passive: false });
-addEventListener('resize', () => { if (!$('view').hidden && V.url && img.complete) fit(); });
+addEventListener('resize', () => { /* el teclado de las notas cambia el alto: no perder el zoom */ if ($('view').hidden || !V.url || !img.complete || dlg.open || (V.W === stage.clientWidth && V.H === stage.clientHeight)) return; fit(); });
 addEventListener('keydown', e => { if ($('view').hidden || dlg.open) return; if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
 
 /* ---------- Inicio ---------- */
